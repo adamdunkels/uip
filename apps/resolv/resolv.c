@@ -145,17 +145,14 @@ parse_name(unsigned char *query)
 {
   unsigned char n;
 
-  do {
-    n = *query++;
-    
-    while(n > 0) {
-      /*      printf("%c", *query);*/
-      ++query;
-      --n;
-    };
-    /*    printf(".");*/
-  } while(*query != 0);
-  /*  printf("\n");*/
+  while((n = *query) != 0) {
+    if((n & 0xc0) == 0xc0) {
+      /* A compression pointer (two bytes) always ends the name. */
+      return query + 2;
+    }
+    /* Skip the length byte and the label. */
+    query += n + 1;
+  }
   return query + 1;
 }
 /*---------------------------------------------------------------------------*/
@@ -235,7 +232,7 @@ static void
 newdata(void)
 {
   char *nameptr;
-  struct dns_answer *ans;
+  struct dns_answer rec, *ans = &rec;
   struct dns_hdr *hdr;
   static u8_t nquestions, nanswers;
   static u8_t i;
@@ -292,7 +289,9 @@ newdata(void)
 	nameptr = parse_name((char *)nameptr);
       }
 
-      ans = (struct dns_answer *)nameptr;
+      /* Names have any length, so the record may start at an odd address:
+	 copy it instead of reading 16-bit fields in place. */
+      memcpy(&rec, nameptr, sizeof(rec));
       /*      printf("Answer: type %x, class %x, ttl %x, length %x\n",
 	     htons(ans->type), htons(ans->class), (htons(ans->ttl[0])
 	     << 16) | htons(ans->ttl[1]), htons(ans->len));*/
