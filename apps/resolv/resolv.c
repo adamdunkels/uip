@@ -145,17 +145,14 @@ parse_name(unsigned char *query)
 {
   unsigned char n;
 
-  do {
-    n = *query++;
-    
-    while(n > 0) {
-      /*      printf("%c", *query);*/
-      ++query;
-      --n;
-    };
-    /*    printf(".");*/
-  } while(*query != 0);
-  /*  printf("\n");*/
+  while((n = *query) != 0) {
+    if((n & 0xc0) == 0xc0) {
+      /* A compression pointer (two bytes) always ends the name. */
+      return query + 2;
+    }
+    /* Skip the length byte and the label. */
+    query += n + 1;
+  }
   return query + 1;
 }
 /*---------------------------------------------------------------------------*/
