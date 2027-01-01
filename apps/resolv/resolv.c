@@ -232,7 +232,7 @@ static void
 newdata(void)
 {
   char *nameptr;
-  struct dns_answer *ans;
+  struct dns_answer rec, *ans = &rec;
   struct dns_hdr *hdr;
   static u8_t nquestions, nanswers;
   static u8_t i;
@@ -289,7 +289,9 @@ newdata(void)
 	nameptr = parse_name((char *)nameptr);
       }
 
-      ans = (struct dns_answer *)nameptr;
+      /* Names have any length, so the record may start at an odd address:
+	 copy it instead of reading 16-bit fields in place. */
+      memcpy(&rec, nameptr, sizeof(rec));
       /*      printf("Answer: type %x, class %x, ttl %x, length %x\n",
 	     htons(ans->type), htons(ans->class), (htons(ans->ttl[0])
 	     << 16) | htons(ans->ttl[1]), htons(ans->len));*/
